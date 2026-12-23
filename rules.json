@@ -1,0 +1,1 @@
+{"version":"Demo 1.0","source":"Fictional training checklist only","scheme":"PM-JAY simulation","provider":"Private","state":"Demo","effective":"2020-01-01","through":"2099-12-31","packages":{"DEMO-A":{"Final":["Discharge summary","Lab report","Procedure note"],"Pre-auth":["Admission note"]},"DEMO-B":{"Final":["Discharge summary","Procedure note"],"Pre-auth":["Admission note"]}}}

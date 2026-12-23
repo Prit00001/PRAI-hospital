@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRAI · Hospital claims</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f8;color:#173448;font:15px/1.55 system-ui}header{background:#102b3c;color:white;padding:18px 5%;display:flex;align-items:center;gap:20px}strong{font-size:23px;letter-spacing:2px}small{color:#547183}header small{margin-left:auto;color:#95e8d9}main{max-width:1100px;margin:5vh auto;padding:0 18px}section{background:white;border:1px solid #dae6e9;padding:24px;border-radius:14px;margin-bottom:16px;overflow-wrap:anywhere}h1,h2,h3{margin:0 0 14px}h2{font-size:21px}h3{font-size:16px}button,input,select{font:inherit;padding:10px 13px;border:1px solid #ccdade;border-radius:8px;background:white;max-width:100%;color:inherit}input,select{display:block;width:100%;margin:5px 0 14px}button{cursor:pointer;font-weight:600}button:hover,.selected{background:#e4f6f3}.primary{background:#08776e;color:white;border:0}.primary:hover{background:#055a54}#login{max-width:460px;margin:10vh auto}.grid{display:grid;grid-template-columns:32% minmax(0,1fr);gap:20px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.case{display:block;width:100%;text-align:left;margin-top:10px}.case small{display:block}.item{padding:14px 0;border-top:1px solid #e1eaec}.ok{color:#08776e}.warn,#error{color:#91490d}#error:not(:empty){background:#fff3dc;padding:12px;margin-bottom:15px}label{display:block;font-weight:500}p{color:#49667a}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.grid,.cols{grid-template-columns:1fr}header{font-size:12px;gap:8px}section{padding:16px}}
+</style>
+<header><strong>PRAI</strong> Hospital claims <small>Practice data only</small></header>
+<main><div role="alert" id="error"></div>
+<section id="login"><h1>Claims workspace</h1><p>Open your hospital’s practice cases. Use fictional documents only.</p>
+<form id="auth"><label>Organization ID<input required name="org"></label><label>Access token<input required type="password" name="token"></label><button class="primary">Open workspace</button></form></section>
+<div id="home" hidden><div class="row"><b id="role"></b><button onclick="location.reload()">Sign out</button></div>
+<div class="grid"><div><section><div class="row"><b>Cases</b><button class="primary" id="add">New case</button></div><div id="list"></div></section></div>
+<div><section id="create" hidden><h2>New case</h2><form id="newcase">
+<label>Case reference<input name="reference" pattern="[A-Z0-9\-]{3,40}" placeholder="CASE-001" required></label>
+<div class="cols"><label>Scheme<select name="scheme"><option>AB-PMJAY</option><option>AA-MMJAY</option><option>AAA</option></select></label>
+<label>Region<select name="region"><option value="AS">Assam</option><option value="IN">National</option><option value="UP">Uttar Pradesh</option><option value="BR">Bihar</option><option value="KL">Kerala</option></select></label></div>
+<label>Package code<input required name="package" value="MO018F" maxlength="30"></label>
+<label>Stage<select name="stage"><option>Final</option><option>Pre-auth</option></select></label>
+<label>Service date<input type="date" name="service_date" required></label><button class="primary">Create case</button></form></section>
+<section id="detail"><p>Select a case to review its packet.</p></section></div></div></div></main>
+<script>
+const el=id=>document.getElementById(id)
+let url,token,records=[],billing=false,current
+function safe(fn){return async e=>{e?.preventDefault();el('error').textContent='';try{await fn(e)}catch(err){el('error').textContent=err.message;scrollTo(0,0)}}}
+async function api(path='',body,download=false){
+ const form=body instanceof FormData
+ const res=await fetch(url+path,{cache:'no-store',method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(form?{}:{'Content-Type':'application/json'})},body:form?body:JSON.stringify(body)})
+ if(!res.ok){let d=(await res.json()).detail;throw Error(typeof d==='string'?d:'Check organization ID and form values.')}
+ return download?res.blob():res.json()
+}
+function node(parent,tag,text,cls=''){let n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n}
+async function load(id){
+ let data=await api();records=data.cases;billing=data.role!=='reviewer'
+ el('role').textContent='Hospital workspace · '+data.role
+ el('login').hidden=true;el('home').hidden=false;el('add').hidden=!billing
+ el('list').replaceChildren()
+ for(let c of records){
+ let b=node(el('list'),'button',c.reference,'case');b.id=c.id
+ node(b,'small',c.package+' · '+c.stage+' · '+(c.latest?'v'+c.latest:'No packet'))
+ b.onclick=safe(()=>show(c))}
+ if(records.length)await show(records.find(c=>c.id===id)||records[0])
+ else if(billing)el('add').click()
+}
+el('auth').onsubmit=safe(async e=>{let f=new FormData(e.target);url='/v1/organizations/'+encodeURIComponent(f.get('org').trim())+'/cases';token=f.get('token').trim();await load();e.target.reset()})
+el('add').onclick=()=>{current=null;el('create').hidden=false;el('detail').hidden=true}
+el('newcase').onsubmit=safe(async e=>{let r=await api('',Object.fromEntries(new FormData(e.target)));e.target.reset();await load(r.id)})
+async function show(c){
+ current=c;let path='/'+c.id+'/packets',packets=await api(path)
+ if(current!==c)return
+ document.querySelectorAll('.case').forEach(b=>b.classList.toggle('selected',b.id===c.id))
+ let box=el('detail');box.hidden=false;el('create').hidden=true;box.replaceChildren()
+ node(box,'h2',c.reference)
+ node(box,'p',[c.scheme,c.region,c.package,c.stage,c.service_date].join(' · '))
+ if(billing){
+ let f=node(box,'form','');node(f,'b','Claim packet · PDF or TXT, up to 5 MiB')
+ let file=node(f,'input','');file.type='file';file.name='file';file.required=true;file.accept='.pdf,.txt'
+ let submit=node(f,'button','Upload and check','primary')
+ f.onsubmit=safe(async()=>{submit.disabled=true;try{await api(path,new FormData(f));await load(c.id)}finally{submit.disabled=false}})}
+ if(!packets.length){node(box,'p','No packet uploaded yet.');return}
+ let select=node(box,'select','');select.style.marginTop='24px';select.setAttribute('aria-label','Packet version')
+ packets.forEach(p=>node(select,'option','Version '+p.version+' · '+p.filename))
+ let report=node(box,'div','')
+ select.onchange=()=>{
+ let packet=packets[select.selectedIndex],r=packet.report;report.replaceChildren()
+ node(report,'button','Download original').onclick=safe(async()=>{let a=document.createElement('a');a.href=URL.createObjectURL(await api(path+'/'+packet.version,null,true));a.download=packet.filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
+ node(report,'p',r.source?r.source+' · Historical checklist. Confirm dates and evidence manually.':'Unsupported combination. Review the entire packet manually.','warn')
+ if(r.unreadable.length)node(report,'p','No readable text on pages '+r.unreadable.join(', ')+'. Check scans manually.','warn')
+ for(let k of r.required){let hits=r.matches.filter(h=>h.kind===k),row=node(report,'div','','item')
+ node(row,'b',k);node(row,'div',hits.length?'Possible match · verify':'No match · check manually',hits.length?'ok':'warn')
+ hits.forEach(h=>node(row,'small','Page '+h.page+' — “'+h.quote+'” '))}
+ };select.onchange()
+}
+</script></html>

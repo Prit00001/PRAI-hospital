@@ -1,0 +1,30 @@
+import os, shutil
+from playwright.sync_api import sync_playwright
+from engine import sample
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--no-sandbox'])
+    p=browser.new_page(viewport={'width':1360,'height':920})
+    p.set_default_timeout(15000)
+    p.on('pageerror',lambda e:print('ERROR',e))
+    p.goto(os.getenv('URL','http://localhost:8112'))
+    p.wait_for_load_state('networkidle')
+    p.locator('[name=password]').fill(os.getenv('PRAI_PASSWORD','demo7'))
+    def click(t):p.get_by_text(t,exact=True).first.click()
+    click('Open workspace')
+    p.get_by_text('Open example').wait_for()
+    click('Explore checklists')
+    click('Assam · AB-PMJAY')
+    p.get_by_text('Start MO018F rehearsal').wait_for()
+    p.screenshot(path='schemes.png',full_page=True)
+    for name in ('AAA','AA-MMJAY'):
+        click(name)
+        p.get_by_text('Manual review only').wait_for()
+        assert not p.get_by_text('Start MO018F rehearsal').count()
+    click('AB-PMJAY')
+    click('Assam · AB-PMJAY')
+    click('Pre-authorisation')
+    click('Start MO018F rehearsal')
+    p.get_by_text('Unmatched',exact=True).wait_for()
+    p.get_by_text('Locate the CA 19-9 report.',exact=False).first.wait_for()
+    browser.close()
+    print('Schemes UI passed')
