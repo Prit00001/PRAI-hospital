@@ -8,10 +8,11 @@ from time import perf_counter
 from foundation.evidence import BaselineProvider
 
 FIXTURES = Path(__file__).with_name("fixtures.json")
+CHALLENGE_FIXTURES = Path(__file__).with_name("challenge_fixtures.json")
 
 
-def load_fixtures():
-    rows = json.loads(FIXTURES.read_text())
+def load_fixtures(path=FIXTURES):
+    rows = json.loads(Path(path).read_text())
     if len({r["id"] for r in rows}) != len(rows):
         raise ValueError("Duplicate fixture ID")
     for row in rows:
@@ -72,4 +73,9 @@ def evaluate(provider, rows=None):
 
 
 if __name__ == "__main__":
-    print(json.dumps(evaluate(BaselineProvider()), indent=2))
+    from experiments.medgemma.cpu_challenger import CPUChallenger
+    for name, dataset in (("smoke", FIXTURES), ("challenge", CHALLENGE_FIXTURES)):
+        rows = load_fixtures(dataset)
+        for label, provider in (("baseline", BaselineProvider()), ("cpu_challenger", CPUChallenger())):
+            result = evaluate(provider, rows)
+            print(json.dumps({"dataset": name, "provider": label, **result}, indent=2))

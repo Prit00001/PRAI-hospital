@@ -24,7 +24,7 @@ From the repository root, Python 3.10+:
     python -m unittest experiments.medgemma.test_experiment -v
     python -m experiments.medgemma.benchmark
 
-No external model dependencies or credentials are needed. The 15 hand-written
+No external model dependencies or credentials are needed. The original 15 hand-written
 synthetic pages use categories drawn from the existing historical practice
 checklists (Assam oncology, Kerala cataract/cardiology, national dialysis).
 They include missing, negated, out-of-scope, blank and instruction-injection
@@ -34,9 +34,39 @@ At the original base commit 4206fb6 on this fixture set: baseline 6 true
 positives, 0 false positives, 4 false negatives; precision 100%, recall 60%;
 0 failed pages. This tiny deliberately challenging set is not a production metric.
 
+## Next research step: CPU challenger and challenge set
+
+A new **CPU-only challenger** combines the existing baseline with conservative
+exact-heading aliases for known document kinds. It is an experimental
+comparator, not a production change. A better LLM must outperform this
+low-cost alternative, particularly on paraphrases, contextual ambiguity and
+negative cases. The 28 additional hand-labeled synthetic pages contain 18
+positive evidence labels. They are intentionally biased towards challenging
+terminology and are not independently blinded or representative.
+
+Measured results (not actual claims performance):
+
+| Dataset | Comparator | TP | FP | FN | Precision | Recall |
+|---|---|---:|---:|---:|---:|---:|
+| 15-page smoke | Existing baseline | 6 | 0 | 4 | 100% | 60% |
+| 15-page smoke | CPU challenger | 10 | 0 | 0 | 100% | 100% |
+| 28-page challenge | Existing baseline | 3 | 1 | 15 | 75% | 16.67% |
+| 28-page challenge | CPU challenger | 15 | 1 | 3 | 93.75% | 83.33% |
+
+Both CPU methods produced a false evidence candidate for an explicit
+contradiction: a heading followed by a statement that the document was absent.
+The CPU challenger also missed the tumor-marker, FNA paraphrase and renal
+replacement session examples. These are useful failure cases for the model
+benchmark; do not auto-verify any candidates. Results must not be extrapolated
+to hospital claims. No MedGemma inference has been measured yet.
+
+The notebook reports both datasets for baseline, CPU challenger and (opt-in)
+MedGemma, including per-page errors and the exact code/model versions. Download
+`prai_medgemma_metrics.json` from Colab to share actual results.
+
 ## Run the GPU experiment
 
-1. Open `PRAI_MedGemma_Colab.ipynb` in Google Colab (GitHub import or download).
+1. Open `PRAI_MedGemma_Colab.ipynb` in Google Colab (GitHub import or download). Default source is main; for an unmerged PR select its branch in the notebook setup cell.
 2. Select a GPU runtime; the free T4 is a candidate, not guaranteed. No paid
    resources are provisioned by the notebook.
 3. Read and accept Google's terms on the gated [E4B checkpoint](https://huggingface.co/google/medgemma-2-E4B-it).
