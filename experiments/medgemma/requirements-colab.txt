@@ -1,0 +1,5 @@
+# Isolated from PRAI application dependencies. Record resolved versions after smoke test.
+transformers
+accelerate
+bitsandbytes
+huggingface_hub
