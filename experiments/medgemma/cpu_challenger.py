@@ -51,8 +51,10 @@ def normalize_heading(line: str) -> str:
 _ABSENT = re.compile(
     r"(?:no (?P<prefix>.+?) (?:attached|provided|included|available)"
     r"|(?P<suffix>.+?) (?:is |was )?(?:missing|not attached|not provided|not included))"
-    r"[.!]?$"
 )
+
+
+_SUPPLIED = re.compile(r"(?P<name>.+?) (?:is )?(?:now )?(?:attached|provided|included)")
 
 
 def absent_kinds(page: str, allowed: set[str]) -> set[str]:
@@ -61,13 +63,19 @@ def absent_kinds(page: str, allowed: set[str]) -> set[str]:
         for name in (kind.casefold(), *ALIASES.get(kind, ())):
             names[name] = kind
     absent = set()
-    for line in page.splitlines():
-        for clause in line.split(";"):
-            match = _ABSENT.fullmatch(normalize_heading(clause))
-            if match:
-                name = match.group("prefix") or match.group("suffix")
-                if name in names:
-                    absent.add(names[name])
+    # Read declarations in order. A bare heading does not cancel a denial.
+    # Keep question marks so a question cannot become an affirmative update.
+    for clause in re.split(r"[.!;\n\r]", page):
+        clause = normalize_heading(clause)
+        missing = _ABSENT.fullmatch(clause)
+        if missing:
+            name = missing.group("prefix") or missing.group("suffix")
+            if name in names:
+                absent.add(names[name])
+            continue
+        supplied = _SUPPLIED.fullmatch(clause)
+        if supplied and supplied["name"] in names:
+            absent.discard(names[supplied["name"]])
     return absent
 
 
