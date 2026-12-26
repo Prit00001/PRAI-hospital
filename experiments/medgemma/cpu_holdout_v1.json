@@ -1,0 +1,161 @@
+[
+  {
+    "id": "holdout-paired",
+    "page": "SYNTHETIC REVIEW PACKET\nDischarge summary\nDischarged after observation.\nFull blood count\nSpecimen: venous.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {
+      "Discharge summary": "Discharge summary",
+      "Blood count": "Full blood count"
+    }
+  },
+  {
+    "id": "holdout-inventory",
+    "page": "SYNTHETIC REVIEW PACKET\nEnclosure inventory only (no reports enclosed):\nDischarge summary\nFull blood count",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {}
+  },
+  {
+    "id": "holdout-missing",
+    "page": "SYNTHETIC REVIEW PACKET\nDischarge summary\nNo discharge summary included. Please request a copy.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {}
+  },
+  {
+    "id": "holdout-qualified",
+    "page": "SYNTHETIC REVIEW PACKET\nDischarge summary\nNo signed discharge summary attached. Draft heading only.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {}
+  },
+  {
+    "id": "holdout-list",
+    "page": "SYNTHETIC REVIEW PACKET\nDocuments still required:\n1. Discharge summary\n2. Dialysis chart",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {}
+  },
+  {
+    "id": "holdout-laboratory",
+    "page": "SYNTHETIC REVIEW PACKET\nCA 19-9 laboratory report\nSpecimen type: serum.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {
+      "CA 19-9": "CA 19-9 laboratory report"
+    }
+  },
+  {
+    "id": "holdout-amended",
+    "page": "SYNTHETIC REVIEW PACKET\nNo discharge summary attached.\nDischarge summary\nDischarge summary now provided.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {
+      "Discharge summary": "Discharge summary"
+    }
+  },
+  {
+    "id": "holdout-cross",
+    "page": "SYNTHETIC REVIEW PACKET\nDialysis chart\nNo dialysis chart included.\nFNA cytology specimen report\nMaterial received.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {
+      "Pathology or FNAC": "FNA cytology specimen report"
+    }
+  },
+  {
+    "id": "holdout-ocr",
+    "page": "SYNTHETIC REVIEW PACKET\nFULL  BLOOD   COUNT\nSpecimen: EDTA.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {
+      "Blood count": "FULL  BLOOD   COUNT"
+    }
+  },
+  {
+    "id": "holdout-reverse-dated",
+    "page": "SYNTHETIC REVIEW PACKET\nDischarge summary\n12 June: discharge summary attached.\nEarlier entry, 10 June: discharge summary was missing.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {
+      "Discharge summary": "Discharge summary"
+    }
+  },
+  {
+    "id": "holdout-outside",
+    "page": "SYNTHETIC REVIEW PACKET\nPayment receipt\nAmount settled. No clinical reports enclosed.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {}
+  },
+  {
+    "id": "holdout-dialysis",
+    "page": "SYNTHETIC REVIEW PACKET\nHaemodialysis session log\nStart and stop documented.",
+    "allowed": [
+      "Discharge summary",
+      "Blood count",
+      "Dialysis chart",
+      "Pathology or FNAC",
+      "CA 19-9"
+    ],
+    "expected": {
+      "Dialysis chart": "Haemodialysis session log"
+    }
+  }
+]
