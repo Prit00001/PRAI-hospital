@@ -32,3 +32,20 @@ class CPURegressionTests(unittest.TestCase):
             with self.subTest(page=page):
                 hits = CPUChallenger().locate(page, allowed)
                 self.assertEqual({hit["kind"]: hit["quote"] for hit in hits}, expected)
+
+    def test_document_status_in_page_order(self):
+        heading = "Discharge summary"
+        allowed = {heading, "Blood count"}
+        cases = [
+            ("Discharge summary\nNo discharge summary attached. Please send it.", {}),
+            ("No discharge summary attached.\nDischarge summary\nDischarge summary now attached.",
+             {heading: heading}),
+            ("Discharge summary\nDischarge summary now attached. Discharge summary is missing.", {}),
+            ("Discharge summary\nNo discharge summary attached. CBC report now attached.\nFull blood count",
+             {"Blood count": "Full blood count"}),
+            ("Discharge summary\nNo discharge summary attached. Is discharge summary now attached?", {}),
+        ]
+        for page, expected in cases:
+            with self.subTest(page=page):
+                hits = CPUChallenger().locate(page, allowed)
+                self.assertEqual({hit["kind"]: hit["quote"] for hit in hits}, expected)
