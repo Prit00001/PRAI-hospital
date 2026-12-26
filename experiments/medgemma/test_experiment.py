@@ -2,7 +2,8 @@ import json
 import unittest
 
 from experiments.medgemma.medgemma_provider import EvidenceError, MedGemmaProvider, validate_response
-from experiments.medgemma.benchmark import evaluate, load_fixtures
+from experiments.medgemma.benchmark import CHALLENGE_FIXTURES, evaluate, load_fixtures
+from experiments.medgemma.cpu_challenger import CPUChallenger
 from foundation.evidence import BaselineProvider
 
 
@@ -48,6 +49,29 @@ class CandidateTests(unittest.TestCase):
         result = evaluate(BaselineProvider(), rows)
         self.assertEqual(result["pages"], len(rows))
         self.assertEqual(result["failed_pages"], 0)
+
+class CPUChallengerTests(unittest.TestCase):
+    def test_allowed_heading_and_exact_quote(self):
+        self.assertEqual(CPUChallenger().locate("SYNTHETIC\nLFT report", {"Liver function"}),
+                         [{"kind": "Liver function", "quote": "LFT report"}])
+        self.assertEqual(CPUChallenger().locate("LFT report", {"ECG"}), [])
+
+    def test_requests_and_negation_not_matched_by_aliases(self):
+        page = "Please send CBC report.\nNo LFT report available."
+        self.assertEqual(CPUChallenger().locate(page, {"Blood count", "Liver function"}), [])
+
+    def test_challenge_set_and_comparators(self):
+        rows = load_fixtures(CHALLENGE_FIXTURES)
+        self.assertTrue(set(r["id"] for r in rows).isdisjoint(r["id"] for r in load_fixtures()))
+        baseline = evaluate(BaselineProvider(), rows)
+        challenger = evaluate(CPUChallenger(), rows)
+        for result in (baseline, challenger):
+            self.assertEqual(result["pages"], 28)
+            self.assertEqual(result["tp"] + result["fn"], 18)
+            self.assertEqual(result["failed_pages"], 0)
+        # Avoid locking the live baseline to today's particular scores.
+        self.assertGreaterEqual(challenger["tp"], baseline["tp"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,26 @@
+name: MedGemma offline experiment
+on:
+  push:
+    paths:
+      - 'experiments/medgemma/**'
+      - 'foundation/evidence.py'
+      - 'intelligence.py'
+      - '.github/workflows/medgemma-experiment.yml'
+  pull_request:
+    paths:
+      - 'experiments/medgemma/**'
+      - 'foundation/evidence.py'
+      - 'intelligence.py'
+      - '.github/workflows/medgemma-experiment.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s experiments/medgemma -p 'test_*.py' -v
+      - run: python -m experiments.medgemma.benchmark
