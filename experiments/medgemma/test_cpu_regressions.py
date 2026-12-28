@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from experiments.medgemma.benchmark import CHALLENGE_FIXTURES, evaluate, load_fixtures
 from experiments.medgemma.cpu_challenger import CPUChallenger
@@ -49,3 +50,33 @@ class CPURegressionTests(unittest.TestCase):
             with self.subTest(page=page):
                 hits = CPUChallenger().locate(page, allowed)
                 self.assertEqual({hit["kind"]: hit["quote"] for hit in hits}, expected)
+
+    def test_pr5_packets(self):
+        for row in load_fixtures(Path(__file__).with_name("cpu_holdout_v1.json")):
+            with self.subTest(page=row["id"]):
+                hits = CPUChallenger().locate(row["page"], set(row["allowed"]))
+                self.assertEqual({h["kind"]: h["quote"] for h in hits}, row["expected"])
+
+    def test_checklist_boundaries_and_signed_copy(self):
+        cases = [
+            ("Dialysis chart\nNo signed dialysis chart included; placeholder title only.", {}),
+            ("REQUIRED DOCUMENTS:\n- Discharge summary\n\n2) Dialysis chart", {}),
+            ("Documents requested:\n1. Discharge summary\nAttached reports:\nFull blood count",
+             {"Blood count": "Full blood count"}),
+            ("Full blood count\nEnclosure inventory:\nDialysis chart",
+             {"Blood count": "Full blood count"}),
+            ("Documents still required:\nCBC report\nEnd of checklist\nCBC report",
+             {"Blood count": "CBC report"}),
+            ("Discharge summary\nNo signed discharge summary provided. Draft heading only.\nFull blood count",
+             {"Blood count": "Full blood count"}),
+            ("Discharge summary\nNo signed discharge summary attached. Unsigned report enclosed.",
+             {"Discharge summary": "Discharge summary"}),
+            ("Enclosure inventory:\nDischarge summary\n\nFull blood count", {}),
+            ("Documents still required:\nDialysis chart\nAttached documents:\nDialysis chart",
+             {"Dialysis chart": "Dialysis chart"}),
+        ]
+        allowed = {"Dialysis chart", "Discharge summary", "Blood count"}
+        for page, expected in cases:
+            with self.subTest(page=page):
+                hits = CPUChallenger().locate(page, allowed)
+                self.assertEqual({h["kind"]: h["quote"] for h in hits}, expected)
