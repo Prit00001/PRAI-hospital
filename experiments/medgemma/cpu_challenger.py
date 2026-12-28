@@ -45,6 +45,31 @@ def normalize_heading(line: str) -> str:
     return re.sub(r"\s+", " ", line.strip().casefold().rstrip(":")).strip()
 
 
+# Inventory entries and requested documents can look exactly like report headings.
+_LIST_START = re.compile(
+    r"(?:enclosure inventory(?: only)?(?: \(no reports enclosed\))?"
+    r"|(?:required|requested) documents|documents (?:still )?(?:required|requested))"
+)
+_LIST_END = {"end of inventory", "end of checklist", "end of list",
+             "attached reports", "attached documents", "enclosed reports"}
+
+
+def evidence_text(page: str) -> str:
+    """Mask list sections before both matchers; retain original line positions."""
+    lines = []
+    in_list = False
+    for line in page.splitlines():
+        heading = normalize_heading(line)
+        if _LIST_START.fullmatch(heading):
+            in_list = True
+        elif in_list and heading in _LIST_END:
+            in_list = False
+            lines.append("")
+            continue
+        lines.append("" if in_list else line)
+    return "\n".join(lines)
+
+
 # Match an explicit document status at the start of a clause. Requiring a
 # complete document name avoids treating "No discharge summary amendments
 # attached" as a denial of the summary itself.
@@ -65,6 +90,12 @@ def absent_kinds(page: str, allowed: set[str]) -> set[str]:
     absent = set()
     # Read declarations in order. A bare heading does not cancel a denial.
     # Keep question marks so a question cannot become an affirmative update.
+    # A missing signature alone does not establish that the document is absent.
+    page = re.sub(
+        r"\bno signed (?=[^.!;\n]+ (?:attached|provided|included|available)"
+        r"[.;]\s*(?:(?:draft|placeholder) (?:heading|title) only|heading only)\b)",
+        "no ", page, flags=re.IGNORECASE,
+    )
     for clause in re.split(r"[.!;\n\r]", page):
         clause = normalize_heading(clause)
         missing = _ABSENT.fullmatch(clause)
@@ -86,6 +117,7 @@ class CPUChallenger:
     evidence is complete or authentic.
     """
     def locate(self, page: str, allowed: set[str]) -> list[dict]:
+        page = evidence_text(page)
         allowed = allowed - absent_kinds(page, allowed)
         candidates = BaselineProvider().locate(page, allowed)
         result = {hit["kind"]: hit for hit in candidates}
